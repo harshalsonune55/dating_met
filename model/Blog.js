@@ -27,6 +27,12 @@ const blogSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    // Blog schema (Blog.js)
+createdBy: {
+  type: mongoose.Schema.Types.ObjectId,
+  ref: "User"
+}
+
   },
   { timestamps: true }
 );

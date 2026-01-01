@@ -581,6 +581,9 @@ app.get("/blogs", async (req, res) => {
     res.status(500).send("Failed to load blogs");
   }
 });
+app.get("/blogs/new", isLoggedIn, (req, res) => {
+  res.render("blogs/new.ejs");
+});
 
 // 📖 Single blog page (PUBLIC)
 app.get("/blogs/:id", async (req, res) => {
@@ -593,14 +596,13 @@ app.get("/blogs/:id", async (req, res) => {
   }
 });
 
-// ✍️ Admin – New Blog Form
-app.get("/admin/blogs/new", isAdmin, (req, res) => {
-  res.render("blogs/new.ejs");
-});
+
+
+
 
 
 // ✍️ Admin – Create Blog
-app.post("/admin/blogs", isAdmin, upload.single("coverImage"), async (req, res) => {
+app.post("/blogs", isLoggedIn, upload.single("coverImage"), async (req, res) => {
   try {
     const blogData = {
       title: req.body.title,
@@ -620,8 +622,21 @@ app.post("/admin/blogs", isAdmin, upload.single("coverImage"), async (req, res) 
   }
 });
 // 🗑️ Admin – Delete Blog
-app.post("/admin/blogs/:id/delete", isAdmin, async (req, res) => {
+// USER / ADMIN – Delete own blog
+app.post("/blogs/:id/delete", isLoggedIn, async (req, res) => {
   try {
+    const blog = await Blog.findById(req.params.id);
+
+    if (!blog) return res.status(404).send("Blog not found");
+
+    // Allow delete if admin OR blog owner
+    if (
+      blog.createdBy?.toString() !== req.user._id.toString() &&
+      !req.user.isAdmin
+    ) {
+      return res.status(403).send("Not allowed");
+    }
+
     await Blog.findByIdAndDelete(req.params.id);
     res.redirect("/blogs");
   } catch (err) {
@@ -629,6 +644,8 @@ app.post("/admin/blogs/:id/delete", isAdmin, async (req, res) => {
     res.status(500).send("Failed to delete blog");
   }
 });
+
+
 
 // 🗑️ ADMIN – Delete Profile
 app.post("/admin/profile/:id/delete", isAdmin, async (req, res) => {
